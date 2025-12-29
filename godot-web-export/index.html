@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Neon Tower Stack</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0a0015 0%, #1a0030 50%, #0a0015 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 400px;
+            height: 600px;
+        }
+
+        #gameCanvas {
+            display: block;
+            border: 2px solid #00ffff;
+            box-shadow: 0 0 20px #00ffff40, 0 0 40px #ff00ff20, inset 0 0 60px #00000080;
+            border-radius: 10px;
+        }
+
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(10, 0, 20, 0.95);
+            border-radius: 10px;
+            transition: opacity 0.3s ease;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .title {
+            font-size: 32px;
+            font-weight: bold;
+            color: #00ffff;
+            text-shadow: 0 0 10px #00ffff, 0 0 20px #00ffff, 0 0 30px #00ffff;
+            margin-bottom: 20px;
+            text-align: center;
+            letter-spacing: 3px;
+        }
+
+        .subtitle {
+            font-size: 18px;
+            color: #ff00ff;
+            text-shadow: 0 0 10px #ff00ff;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .instructions {
+            font-size: 14px;
+            color: #aaaaaa;
+            text-align: center;
+            margin-bottom: 25px;
+            line-height: 1.6;
+        }
+
+        .high-score-display {
+            font-size: 20px;
+            color: #ff00ff;
+            text-shadow: 0 0 10px #ff00ff;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .leaderboard {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .leaderboard-title {
+            font-size: 16px;
+            color: #00ffff;
+            margin-bottom: 10px;
+        }
+
+        .leaderboard-entry {
+            font-size: 14px;
+            color: #cccccc;
+            margin: 5px 0;
+        }
+
+        input[type="text"] {
+            padding: 12px 20px;
+            font-size: 16px;
+            border: 2px solid #00ffff;
+            border-radius: 25px;
+            background: rgba(0, 255, 255, 0.1);
+            color: #ffffff;
+            text-align: center;
+            width: 250px;
+            margin-bottom: 20px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        input[type="text"]:focus {
+            box-shadow: 0 0 15px #00ffff;
+            background: rgba(0, 255, 255, 0.2);
+        }
+
+        input[type="text"]::placeholder {
+            color: #888888;
+        }
+
+        .btn {
+            padding: 15px 50px;
+            font-size: 18px;
+            font-weight: bold;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            margin: 8px;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #00ffff, #0088ff);
+            color: #000000;
+            box-shadow: 0 0 20px #00ffff60;
+        }
+
+        .btn-primary:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px #00ffff;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #ff00ff, #ff0088);
+            color: #000000;
+            box-shadow: 0 0 20px #ff00ff60;
+        }
+
+        .btn-secondary:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px #ff00ff;
+        }
+
+        .btn-tertiary {
+            background: rgba(255, 255, 255, 0.1);
+            color: #ffffff;
+            border: 2px solid #ffffff40;
+        }
+
+        .btn-tertiary:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: #ffffff;
+        }
+
+        .score-display {
+            font-size: 48px;
+            font-weight: bold;
+            color: #00ffff;
+            text-shadow: 0 0 15px #00ffff, 0 0 30px #00ffff;
+            margin: 15px 0;
+        }
+
+        .game-over-title {
+            font-size: 36px;
+            color: #ff0066;
+            text-shadow: 0 0 15px #ff0066, 0 0 30px #ff0066;
+            margin-bottom: 10px;
+        }
+
+        .new-high-score {
+            font-size: 20px;
+            color: #ffff00;
+            text-shadow: 0 0 10px #ffff00;
+            animation: pulse 0.5s ease-in-out infinite alternate;
+            margin-bottom: 10px;
+        }
+
+        @keyframes pulse {
+            from { opacity: 0.7; transform: scale(1); }
+            to { opacity: 1; transform: scale(1.05); }
+        }
+
+        #hud {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .hud-score {
+            font-size: 24px;
+            color: #00ffff;
+            text-shadow: 0 0 10px #00ffff;
+        }
+
+        .hud-high-score {
+            font-size: 18px;
+            color: #ff00ff;
+            text-shadow: 0 0 10px #ff00ff;
+        }
+
+        .perfect-text {
+            position: absolute;
+            font-size: 28px;
+            font-weight: bold;
+            color: #ffff00;
+            text-shadow: 0 0 15px #ffff00, 0 0 30px #ffff00;
+            pointer-events: none;
+            animation: perfectPop 0.8s ease-out forwards;
+            z-index: 100;
+        }
+
+        @keyframes perfectPop {
+            0% { opacity: 1; transform: translate(-50%, -50%) scale(0.5); }
+            50% { opacity: 1; transform: translate(-50%, -50%) scale(1.3); }
+            100% { opacity: 0; transform: translate(-50%, -100%) scale(1); }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="400" height="600"></canvas>
+        
+        <div id="hud" class="hidden">
+            <div class="hud-score">Score: <span id="currentScore">0</span></div>
+            <div class="hud-high-score">Best: <span id="hudHighScore">0</span></div>
+        </div>
+
+        <!-- Start Screen -->
+        <div id="startScreen" class="screen">
+            <div class="title">NEON TOWER<br>STACK</div>
+            <div class="high-score-display" id="startHighScore">High Score: 0</div>
+            <div id="leaderboard" class="leaderboard hidden">
+                <div class="leaderboard-title">🏆 Top Scores</div>
+                <div id="leaderboardEntries"></div>
+            </div>
+            <div class="instructions">
+                Click or press SPACE to drop blocks<br>
+                Stack them perfectly to score!<br>
+                Perfect stacks give bonus points!
+            </div>
+            <input type="text" id="playerNameInput" placeholder="Enter your name..." maxlength="20">
+            <button class="btn btn-primary" id="startBtn">START</button>
+            <button class="btn btn-tertiary" id="closeBtn">Close</button>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="gameOverScreen" class="screen hidden">
+            <div class="game-over-title">GAME OVER</div>
+            <div id="newHighScoreText" class="new-high-score hidden">🎉 New High Score!</div>
+            <div class="subtitle">Your Score</div>
+            <div class="score-display" id="finalScore">0</div>
+            <div class="high-score-display" id="gameOverHighScore">High Score: 0</div>
+            <button class="btn btn-primary" id="restartBtn">PLAY AGAIN</button>
+            <button class="btn btn-secondary" id="menuBtn">Main Menu</button>
+            <button class="btn btn-tertiary" id="closeBtn2">Close</button>
+        </div>
+    </div>
+
+    <script>
+        // Game Configuration
+        const CONFIG = {
+            CANVAS_WIDTH: 400,
+            CANVAS_HEIGHT: 600,
+            BASE_BLOCK_WIDTH: 200,
+            BLOCK_HEIGHT: 30,
+            INITIAL_SPEED: 150,
+            SPEED_INCREMENT: 8,
+            MAX_SPEED: 400,
+            PERFECT_THRESHOLD: 5,
+            GAME_ID: 'neon-tower-stack'
+        };
+
+        // Neon Colors
+        const NEON_COLORS = [
+            { r: 0, g: 255, b: 255 },      // Cyan
+            { r: 255, g: 0, b: 255 },      // Magenta
+            { r: 150, g: 0, b: 255 },      // Purple
+            { r: 0, g: 255, b: 128 },      // Lime
+            { r: 255, g: 128, b: 0 },      // Orange
+            { r: 255, g: 50, b: 150 },     // Pink
+            { r: 128, g: 255, b: 0 },      // Yellow-Green
+            { r: 0, g: 128, b: 255 },      // Blue
+        ];
+
+        // Game State
+        let gameState = {
+            score: 0,
+            highScore: 0,
+            lastPlayerName: '',
+            scores: [],
+            isPlaying: false,
+            isGameOver: false,
+            currentBlockWidth: CONFIG.BASE_BLOCK_WIDTH,
+            currentBlockX: 0,
+            currentBlockY: 0,
+            blockDirection: 1,
+            blockSpeed: CONFIG.INITIAL_SPEED,
+            colorIndex: 0,
+            towerBlocks: [],
+            fallingPieces: [],
+            cameraOffset: 0,
+            perfectStreak: 0
+        };
+
+        // DOM Elements
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const startScreen = document.getElementById('startScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const hud = document.getElementById('hud');
+        const playerNameInput = document.getElementById('playerNameInput');
+        const startHighScoreEl = document.getElementById('startHighScore');
+        const hudHighScoreEl = document.getElementById('hudHighScore');
+        const currentScoreEl = document.getElementById('currentScore');
+        const finalScoreEl = document.getElementById('finalScore');
+        const gameOverHighScoreEl = document.getElementById('gameOverHighScore');
+        const newHighScoreText = document.getElementById('newHighScoreText');
+        const leaderboard = document.getElementById('leaderboard');
+        const leaderboardEntries = document.getElementById('leaderboardEntries');
+
+        // Animation frame ID
+        let animationId = null;
+        let lastTime = 0;
+
+        // Initialize game
+        function init() {
+            loadGameData();
+            setupEventListeners();
+            updateHighScoreDisplays();
+            drawStartBackground();
+        }
+
+        // Load game data from localStorage via parent window
+        function loadGameData() {
+            // Initialize display to 0 first
+            startHighScoreEl.textContent = 'High Score: 0';
+            startHighScoreEl.style.display = 'block';
+            
+            // Request data from Applaa storage
+            window.parent.postMessage({
+                type: 'applaa-game-load-data',
+                gameId: CONFIG.GAME_ID
+            }, '*');
+
+            // Also try local storage as fallback
+            try {
+                const savedData = localStorage.getItem(`applaa-game-data-${CONFIG.GAME_ID}`);
+                if (savedData) {
+                    const data = JSON.parse(savedData);
+                    gameState.highScore = data.highScore || 0;
+                    gameState.lastPlayerName = data.lastPlayerName || '';
+                    gameState.scores = data.scores || [];
+                    updateHighScoreDisplays();
+                    displayLeaderboard();
+                }
+            } catch (e) {
+                console.log('Local storage fallback failed:', e);
+            }
+        }
+
+        // Listen for data loaded response
+        window.addEventListener('message', (event) => {
+            if (event.data.type === 'applaa-game-data-loaded') {
+                const data = event.data.data;
+                if (data) {
+                    gameState.highScore = data.highScore || 0;
+                    gameState.lastPlayerName = data.lastPlayerName || '';
+                    gameState.scores = data.scores || [];
+                    updateHighScoreDisplays();
+                    displayLeaderboard();
+                    
+                    if (gameState.lastPlayerName) {
+                        playerNameInput.value = gameState.lastPlayerName;
+                    }
+                }
+            }
+        });
+
+        // Save score to storage
+        function saveScore(playerName, score) {
+            gameState.lastPlayerName = playerName;
+            
+            // Save via parent window message
+            window.parent.postMessage({
+                type: 'applaa-game-save-score',
+                gameId: CONFIG.GAME_ID,
+                playerName: playerName,
+                score: score
+            }, '*');
+
+            // Also save to local storage as fallback
+            try {
+                const existingData = localStorage.getItem(`applaa-game-data-${CONFIG.GAME_ID}`);
+                let data = existingData ? JSON.parse(existingData) : { scores: [], highScore: 0 };
+                
+                data.scores.push({ playerName, score, timestamp: new Date().toISOString() });
+                data.scores.sort((a, b) => b.score - a.score);
+                data.scores = data.scores.slice(0, 10);
+                data.highScore = Math.max(data.highScore, score);
+                data.lastPlayerName = playerName;
+                
+                localStorage.setItem(`applaa-game-data-${CONFIG.GAME_ID}`, JSON.stringify(data));
+                
+                gameState.highScore = data.highScore;
+                gameState.scores = data.scores;
+            } catch (e) {
+                console.log('Local storage save failed:', e);
+            }
+        }
+
+        // Update all high score displays
+        function updateHighScoreDisplays() {
+            startHighScoreEl.textContent = `High Score: ${gameState.highScore}`;
+            hudHighScoreEl.textContent = gameState.highScore;
+            gameOverHighScoreEl.textContent = `High Score: ${gameState.highScore}`;
+        }
+
+        // Display leaderboard
+        function displayLeaderboard() {
+            if (gameState.scores.length > 0) {
+                leaderboard.classList.remove('hidden');
+                leaderboardEntries.innerHTML = '';
+                
+                const topScores = gameState.scores.slice(0, 5);
+                topScores.forEach((entry, index) => {
+                    const entryEl = document.createElement('div');
+                    entryEl.className = 'leaderboard-entry';
+                    entryEl.textContent = `${index + 1}. ${entry.playerName} - ${entry.score}`;
+                    leaderboardEntries.appendChild(entryEl);
+                });
+            }
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            document.getElementById('startBtn').addEventListener('click', startGame);
+            document.getElementById('restartBtn').addEventListener('click', startGame);
+            document.getElementById('menuBtn').addEventListener('click', showMainMenu);
+            document.getElementById('closeBtn').addEventListener('click', closeGame);
+            document.getElementById('closeBtn2').addEventListener('click', closeGame);
+
+            // Game input
+            document.addEventListener('keydown', handleKeyDown);
+            canvas.addEventListener('click', handleClick);
+            canvas.addEventListener('touchstart', handleTouch, { passive: false });
+        }
+
+        // Handle keyboard input
+        function handleKeyDown(e) {
+            if (e.code === 'Space' && gameState.isPlaying && !gameState.isGameOver) {
+                e.preventDefault();
+                dropBlock();
+            }
+        }
+
+        // Handle click input
+        function handleClick(e) {
+            if (gameState.isPlaying && !gameState.isGameOver) {
+                dropBlock();
+            }
+        }
+
+        // Handle touch input
+        function handleTouch(e) {
+            e.preventDefault();
+            if (gameState.isPlaying && !gameState.isGameOver) {
+                dropBlock();
+            }
+        }
+
+        // Start the game
+        function startGame() {
+            // Save player name
+            const playerName = playerNameInput.value.trim() || 'Player';
+            gameState.lastPlayerName = playerName;
+
+            // Reset game state
+            gameState.score = 0;
+            gameState.isPlaying = true;
+            gameState.isGameOver = false;
+            gameState.currentBlockWidth = CONFIG.BASE_BLOCK_WIDTH;
+            gameState.blockSpeed = CONFIG.INITIAL_SPEED;
+            gameState.colorIndex = 0;
+            gameState.towerBlocks = [];
+            gameState.fallingPieces = [];
+            gameState.cameraOffset = 0;
+            gameState.perfectStreak = 0;
+
+            // Create base block
+            const baseBlock = {
+                x: (CONFIG.CANVAS_WIDTH - CONFIG.BASE_BLOCK_WIDTH) / 2,
+                y: CONFIG.CANVAS_HEIGHT - 80,
+                width: CONFIG.BASE_BLOCK_WIDTH,
+                height: CONFIG.BLOCK_HEIGHT,
+                color: NEON_COLORS[0]
+            };
+            gameState.towerBlocks.push(baseBlock);
+
+            // Setup first moving block
+            spawnNewBlock();
+
+            // Update UI
+            startScreen.classList.add('hidden');
+            gameOverScreen.classList.add('hidden');
+            hud.classList.remove('hidden');
+            updateScoreDisplay();
+
+            // Start game loop
+            lastTime = performance.now();
+            if (animationId) cancelAnimationFrame(animationId);
+            gameLoop(performance.now());
+        }
+
+        // Spawn new moving block
+        function spawnNewBlock() {
+            gameState.colorIndex = (gameState.colorIndex + 1) % NEON_COLORS.length;
+            const topBlock = gameState.towerBlocks[gameState.towerBlocks.length - 1];
+            
+            gameState.currentBlockY = topBlock.y - CONFIG.BLOCK_HEIGHT - 15;
+            gameState.currentBlockX = 0;
+            gameState.blockDirection = 1;
+
+            // Increase speed
+            gameState.blockSpeed = Math.min(
+                gameState.blockSpeed + CONFIG.SPEED_INCREMENT,
+                CONFIG.MAX_SPEED
+            );
+        }
+
+        // Drop the current block
+        function dropBlock() {
+            if (gameState.isGameOver) return;
+
+            const topBlock = gameState.towerBlocks[gameState.towerBlocks.length - 1];
+            const currentX = gameState.currentBlockX;
+            const currentWidth = gameState.currentBlockWidth;
+
+            // Calculate overlap
+            const leftEdge = Math.max(currentX, topBlock.x);
+            const rightEdge = Math.min(currentX + currentWidth, topBlock.x + topBlock.width);
+            let overlapWidth = rightEdge - leftEdge;
+
+            if (overlapWidth <= 0) {
+                // No overlap - game over
+                gameOver();
+                return;
+            }
+
+            // Check for perfect stack
+            const isPerfect = Math.abs(overlapWidth - topBlock.width) < CONFIG.PERFECT_THRESHOLD;
+
+            if (isPerfect) {
+                gameState.perfectStreak++;
+                gameState.score += 1 + gameState.perfectStreak;
+                overlapWidth = topBlock.width;
+                showPerfectText();
+            } else {
+                gameState.perfectStreak = 0;
+                gameState.score += 1;
+            }
+
+            // Create new stacked block
+            const newBlock = {
+                x: isPerfect ? topBlock.x : leftEdge,
+                y: topBlock.y - CONFIG.BLOCK_HEIGHT,
+                width: isPerfect ? topBlock.width : overlapWidth,
+                height: CONFIG.BLOCK_HEIGHT,
+                color: NEON_COLORS[gameState.colorIndex]
+            };
+            gameState.towerBlocks.push(newBlock);
+
+            // Create falling pieces for cut-off portions
+            if (!isPerfect) {
+                if (currentX < topBlock.x) {
+                    // Left portion falls
+                    gameState.fallingPieces.push({
+                        x: currentX,
+                        y: gameState.currentBlockY,
+                        width: topBlock.x - currentX,
+                        height: CONFIG.BLOCK_HEIGHT,
+                        color: NEON_COLORS[gameState.colorIndex],
+                        velocityY: 0,
+                        alpha: 1
+                    });
+                }
+
+                if (currentX + currentWidth > topBlock.x + topBlock.width) {
+                    // Right portion falls
+                    gameState.fallingPieces.push({
+                        x: topBlock.x + topBlock.width,
+                        y: gameState.currentBlockY,
+                        width: (currentX + currentWidth) - (topBlock.x + topBlock.width),
+                        height: CONFIG.BLOCK_HEIGHT,
+                        color: NEON_COLORS[gameState.colorIndex],
+                        velocityY: 0,
+                        alpha: 1
+                    });
+                }
+            }
+
+            // Update current block width for next block
+            gameState.currentBlockWidth = isPerfect ? topBlock.width : overlapWidth;
+
+            updateScoreDisplay();
+            spawnNewBlock();
+        }
+
+        // Show perfect text animation
+        function showPerfectText() {
+            const perfectEl = document.createElement('div');
+            perfectEl.className = 'perfect-text';
+            perfectEl.textContent = gameState.perfectStreak > 1 ? `PERFECT x${gameState.perfectStreak}!` : 'PERFECT!';
+            perfectEl.style.left = '50%';
+            perfectEl.style.top = `${gameState.currentBlockY + gameState.cameraOffset}px`;
+            document.getElementById('gameContainer').appendChild(perfectEl);
+
+            setTimeout(() => perfectEl.remove(), 800);
+        }
+
+        // Update score display
+        function updateScoreDisplay() {
+            currentScoreEl.textContent = gameState.score;
+            
+            // Update high score if beaten
+            if (gameState.score > gameState.highScore) {
+                gameState.highScore = gameState.score;
+                hudHighScoreEl.textContent = gameState.highScore;
+            }
+        }
+
+        // Game over
+        function gameOver() {
+            gameState.isGameOver = true;
+            gameState.isPlaying = false;
+
+            // Save score
+            saveScore(gameState.lastPlayerName, gameState.score);
+
+            // Show game over screen after delay
+            setTimeout(() => {
+                if (animationId) cancelAnimationFrame(animationId);
+                
+                finalScoreEl.textContent = gameState.score;
+                
+                if (gameState.score >= gameState.highScore && gameState.score > 0) {
+                    newHighScoreText.classList.remove('hidden');
+                    gameOverHighScoreEl.textContent = `High Score: ${gameState.score}`;
+                } else {
+                    newHighScoreText.classList.add('hidden');
+                    gameOverHighScoreEl.textContent = `High Score: ${gameState.highScore}`;
+                }
+
+                hud.classList.add('hidden');
+                gameOverScreen.classList.remove('hidden');
+            }, 500);
+        }
+
+        // Show main menu
+        function showMainMenu() {
+            if (animationId) cancelAnimationFrame(animationId);
+            gameState.isPlaying = false;
+            gameState.isGameOver = false;
+            
+            gameOverScreen.classList.add('hidden');
+            hud.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+            
+            updateHighScoreDisplays();
+            displayLeaderboard();
+            drawStartBackground();
+        }
+
+        // Close game
+        function closeGame() {
+            window.parent.postMessage({ type: 'applaa-close-game' }, '*');
+        }
+
+        // Main game loop
+        function gameLoop(currentTime) {
+            const deltaTime = (currentTime - lastTime) / 1000;
+            lastTime = currentTime;
+
+            update(deltaTime);
+            render();
+
+            if (gameState.isPlaying) {
+                animationId = requestAnimationFrame(gameLoop);
+            }
+        }
+
+        // Update game state
+        function update(dt) {
+            if (gameState.isGameOver) return;
+
+            // Move current block
+            gameState.currentBlockX += gameState.blockDirection * gameState.blockSpeed * dt;
+
+            // Bounce off walls
+            if (gameState.currentBlockX + gameState.currentBlockWidth > CONFIG.CANVAS_WIDTH) {
+                gameState.currentBlockX = CONFIG.CANVAS_WIDTH - gameState.currentBlockWidth;
+                gameState.blockDirection = -1;
+            } else if (gameState.currentBlockX < 0) {
+                gameState.currentBlockX = 0;
+                gameState.blockDirection = 1;
+            }
+
+            // Update falling pieces
+            for (let i = gameState.fallingPieces.length - 1; i >= 0; i--) {
+                const piece = gameState.fallingPieces[i];
+                piece.velocityY += 800 * dt;
+                piece.y += piece.velocityY * dt;
+                piece.alpha -= 1.5 * dt;
+                
+                // Add rotation effect
+                piece.rotation = (piece.rotation || 0) + 5 * dt;
+
+                if (piece.alpha <= 0 || piece.y > CONFIG.CANVAS_HEIGHT + 100) {
+                    gameState.fallingPieces.splice(i, 1);
+                }
+            }
+
+            // Camera scrolling
+            const topBlock = gameState.towerBlocks[gameState.towerBlocks.length - 1];
+            const targetY = 200;
+            
+            if (topBlock.y < targetY) {
+                const offset = targetY - topBlock.y;
+                gameState.cameraOffset += offset;
+                
+                for (const block of gameState.towerBlocks) {
+                    block.y += offset;
+                }
+                for (const piece of gameState.fallingPieces) {
+                    piece.y += offset;
+                }
+                gameState.currentBlockY += offset;
+            }
+
+            // Remove blocks that are off screen
+            gameState.towerBlocks = gameState.towerBlocks.filter(
+                block => block.y < CONFIG.CANVAS_HEIGHT + 50
+            );
+        }
+
+        // Render game
+        function render() {
+            // Clear canvas
+            ctx.fillStyle = '#0a0015';
+            ctx.fillRect(0, 0, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT);
+
+            // Draw background gradient
+            const gradient = ctx.createLinearGradient(0, 0, 0, CONFIG.CANVAS_HEIGHT);
+            gradient.addColorStop(0, '#0a0015');
+            gradient.addColorStop(0.5, '#1a0030');
+            gradient.addColorStop(1, '#0a0015');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT);
+
+            // Draw grid lines for neon effect
+            ctx.strokeStyle = 'rgba(0, 255, 255, 0.05)';
+            ctx.lineWidth = 1;
+            for (let x = 0; x < CONFIG.CANVAS_WIDTH; x += 40) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, CONFIG.CANVAS_HEIGHT);
+                ctx.stroke();
+            }
+            for (let y = 0; y < CONFIG.CANVAS_HEIGHT; y += 40) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(CONFIG.CANVAS_WIDTH, y);
+                ctx.stroke();
+            }
+
+            // Draw stacked blocks
+            for (const block of gameState.towerBlocks) {
+                drawNeonBlock(block.x, block.y, block.width, block.height, block.color, 1);
+            }
+
+            // Draw falling pieces
+            for (const piece of gameState.fallingPieces) {
+                ctx.save();
+                ctx.translate(piece.x + piece.width / 2, piece.y + piece.height / 2);
+                ctx.rotate(piece.rotation || 0);
+                drawNeonBlock(-piece.width / 2, -piece.height / 2, piece.width, piece.height, piece.color, piece.alpha);
+                ctx.restore();
+            }
+
+            // Draw current moving block
+            if (!gameState.isGameOver) {
+                const color = NEON_COLORS[gameState.colorIndex];
+                drawNeonBlock(
+                    gameState.currentBlockX,
+                    gameState.currentBlockY,
+                    gameState.currentBlockWidth,
+                    CONFIG.BLOCK_HEIGHT,
+                    color,
+                    1
+                );
+            }
+        }
+
+        // Draw a neon-styled block
+        function drawNeonBlock(x, y, width, height, color, alpha) {
+            const r = color.r;
+            const g = color.g;
+            const b = color.b;
+
+            // Draw glow layers
+            for (let i = 3; i >= 1; i--) {
+                ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha * 0.15 / i})`;
+                ctx.fillRect(x - i * 3, y - i * 3, width + i * 6, height + i * 6);
+            }
+
+            // Main block with gradient
+            const blockGradient = ctx.createLinearGradient(x, y, x, y + height);
+            blockGradient.addColorStop(0, `rgba(${Math.min(255, r + 50)}, ${Math.min(255, g + 50)}, ${Math.min(255, b + 50)}, ${alpha})`);
+            blockGradient.addColorStop(0.5, `rgba(${r}, ${g}, ${b}, ${alpha})`);
+            blockGradient.addColorStop(1, `rgba(${Math.max(0, r - 30)}, ${Math.max(0, g - 30)}, ${Math.max(0, b - 30)}, ${alpha})`);
+            
+            ctx.fillStyle = blockGradient;
+            ctx.fillRect(x, y, width, height);
+
+            // Top highlight
+            ctx.fillStyle = `rgba(255, 255, 255, ${alpha * 0.3})`;
+            ctx.fillRect(x, y, width, height * 0.25);
+
+            // Border
+            ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${alpha})`;
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x, y, width, height);
+        }
+
+        // Draw start screen background
+        function drawStartBackground() {
+            ctx.fillStyle = '#0a0015';
+            ctx.fillRect(0, 0, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT);
+
+            const gradient = ctx.createLinearGradient(0, 0, 0, CONFIG.CANVAS_HEIGHT);
+            gradient.addColorStop(0, '#0a0015');
+            gradient.addColorStop(0.5, '#1a0030');
+            gradient.addColorStop(1, '#0a0015');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT);
+
+            // Draw decorative blocks
+            const decorBlocks = [
+                { x: 50, y: 450, w: 80, h: 25, color: NEON_COLORS[0] },
+                { x: 130, y: 425, w: 70, h: 25, color: NEON_COLORS[1] },
+                { x: 200, y: 400, w: 60, h: 25, color: NEON_COLORS[2] },
+                { x: 260, y: 375, w: 50, h: 25, color: NEON_COLORS[3] },
+                { x: 310, y: 350, w: 40, h: 25, color: NEON_COLORS[4] },
+            ];
+
+            for (const block of decorBlocks) {
+                drawNeonBlock(block.x, block.y, block.w, block.h, block.color, 0.6);
+            }
+        }
+
+        // Initialize on load
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+{
+  "game": {
+    "name": "Neon Tower Stack",
+    "type": "2D",
+    "genre": "puzzle",
+    "description": "A neon-themed tower stacking game where players drop blocks to build the tallest tower. Blocks move left and right, and players must time their drops to stack blocks perfectly. Misaligned portions get cut off, and missing entirely ends the game."
+  },
+  "settings": {
+    "window": {"width": 800, "height": 600},
+    "physics": {"gravity": 980}
+  },
+  "player": {
+    "name": "Player",
+    "abilities": ["drop_block"]
+  },
+  "entities": {
+    "blocks": [
+      {
+        "name": "NeonBlock",
+        "width": 200,
+        "height": 30,
+        "colors": ["cyan", "magenta", "purple", "lime", "orange"]
+      }
+    ]
+  },
+  "levels": [
+    {
+      "name": "Endless Tower",
+      "background": "dark_neon"
+    }
+  ],
+  "logic": {
+    "winCondition": "endless_high_score",
+    "loseCondition": "miss_block",
+    "scoring": {
+      "pointsPerStack": 1,
+      "perfectBonus": 2
+    }
+  }
+}
